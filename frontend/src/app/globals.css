@@ -2,26 +2,46 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-  body {
-    @apply bg-black text-white;
-  }
-}
-
 @layer components {
-  .btn-primary {
-    @apply bg-gradient-to-r from-primary-600 to-primary-500 hover:from-primary-700 hover:to-primary-600 text-white font-semibold py-3 px-6 rounded-lg shadow-lg shadow-primary-500/50 hover:shadow-xl hover:shadow-primary-600/60 transform hover:-translate-y-0.5 transition-all duration-200;
-  }
-
   .card {
-    @apply bg-dark-light rounded-xl shadow-2xl border border-primary-900/30 hover:border-primary-700/50 transition-all duration-300;
-  }
-
-  .input-field {
-    @apply w-full px-4 py-3 bg-dark-lighter border-2 border-primary-900/50 rounded-lg focus:border-primary-500 focus:ring-4 focus:ring-primary-500/20 transition-all duration-200 outline-none text-white placeholder-gray-500;
+    @apply bg-gray-900 border border-purple-500/20 rounded-lg p-6 shadow-lg;
   }
 
   .gradient-text {
-    @apply bg-gradient-to-r from-primary-400 to-primary-600 bg-clip-text text-transparent;
+    @apply bg-gradient-to-r from-purple-400 to-purple-600 bg-clip-text text-transparent;
+  }
+
+  .input-field {
+    @apply w-full px-4 py-3 bg-gray-900 border border-purple-500/30 rounded-lg
+           text-white placeholder-gray-500 focus:outline-none focus:border-purple-500
+           focus:ring-2 focus:ring-purple-500/20 transition-all;
+  }
+
+  .btn-primary {
+    @apply w-full py-3 bg-gradient-to-r from-purple-600 to-purple-500
+           text-white font-semibold rounded-lg hover:from-purple-500
+           hover:to-purple-400 transition-all duration-200 shadow-lg
+           hover:shadow-purple-500/50;
+  }
+
+  .dark-light {
+    @apply bg-gray-900/50 backdrop-blur-sm;
+  }
+}
+
+@layer utilities {
+  .animate-fade-in {
+    animation: fadeIn 0.3s ease-in-out;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

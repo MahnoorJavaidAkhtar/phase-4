@@ -1,0 +1,575 @@
+# MCP Tool Specifications: Todo AI Chatbot
+
+**Feature**: 003-todo-ai-chatbot | **Date**: 2026-01-24 | **Version**: 1.0.0
+
+## Overview
+
+This document defines the MCP (Model Context Protocol) tools that the AI agent uses to manage todo tasks. Each tool is a standardized interface that the agent can invoke based on user intent.
+
+---
+
+## Tool: add_task
+
+**Purpose**: Create a new task for the user
+
+**Parameters**:
+
+```yaml
+name: add_task
+description: Create a new task for the user's todo list
+parameters:
+  type: object
+  properties:
+    user_id:
+      type: string
+      description: User identifier (provided by system)
+      required: true
+    title:
+      type: string
+      description: Task title (1-200 characters)
+      required: true
+      minLength: 1
+      maxLength: 200
+    description:
+      type: string
+      description: Optional detailed description of the task
+      required: false
+      maxLength: 2000
+      default: ""
+  required:
+    - user_id
+    - title
+```
+
+**Returns**:
+
+```yaml
+type: object
+properties:
+  task_id:
+    type: integer
+    description: Unique identifier for the created task
+  status:
+    type: string
+    enum: ["created"]
+    description: Operation status
+  title:
+    type: string
+    description: The task title that was created
+  message:
+    type: string
+    description: Confirmation message for the user
+```
+
+**Example Request**:
+```json
+{
+  "user_id": "user123",
+  "title": "Buy groceries",
+  "description": "Milk, eggs, bread"
+}
+```
+
+**Example Response**:
+```json
+{
+  "task_id": 42,
+  "status": "created",
+  "title": "Buy groceries",
+  "message": "Task 'Buy groceries' has been added to your list."
+}
+```
+
+**Error Responses**:
+```json
+{
+  "error": "Title cannot be empty",
+  "error_code": "VALIDATION_ERROR"
+}
+```
+
+---
+
+## Tool: list_tasks
+
+**Purpose**: Retrieve tasks from the user's todo list with optional filtering
+
+**Parameters**:
+
+```yaml
+name: list_tasks
+description: Retrieve tasks from the user's todo list, optionally filtered by completion status
+parameters:
+  type: object
+  properties:
+    user_id:
+      type: string
+      description: User identifier (provided by system)
+      required: true
+    status:
+      type: string
+      description: Filter by task status
+      required: false
+      enum: ["all", "pending", "completed"]
+      default: "all"
+  required:
+    - user_id
+```
+
+**Returns**:
+
+```yaml
+type: object
+properties:
+  tasks:
+    type: array
+    description: List of tasks matching the filter
+    items:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Task identifier
+        title:
+          type: string
+          description: Task title
+        description:
+          type: string
+          description: Task description
+        completed:
+          type: boolean
+          description: Completion status
+        created_at:
+          type: string
+          format: date-time
+          description: When task was created
+        updated_at:
+          type: string
+          format: date-time
+          description: When task was last updated
+  count:
+    type: integer
+    description: Number of tasks returned
+  status:
+    type: string
+    enum: ["success"]
+```
+
+**Example Request**:
+```json
+{
+  "user_id": "user123",
+  "status": "pending"
+}
+```
+
+**Example Response**:
+```json
+{
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Buy groceries",
+      "description": "Milk, eggs, bread",
+      "completed": false,
+      "created_at": "2026-01-24T10:00:00Z",
+      "updated_at": "2026-01-24T10:00:00Z"
+    },
+    {
+      "id": 3,
+      "title": "Call dentist",
+      "description": "",
+      "completed": false,
+      "created_at": "2026-01-24T11:00:00Z",
+      "updated_at": "2026-01-24T11:00:00Z"
+    }
+  ],
+  "count": 2,
+  "status": "success"
+}
+```
+
+**Empty List Response**:
+```json
+{
+  "tasks": [],
+  "count": 0,
+  "status": "success"
+}
+```
+
+---
+
+## Tool: complete_task
+
+**Purpose**: Mark a task as complete
+
+**Parameters**:
+
+```yaml
+name: complete_task
+description: Mark a task as complete
+parameters:
+  type: object
+  properties:
+    user_id:
+      type: string
+      description: User identifier (provided by system)
+      required: true
+    task_id:
+      type: integer
+      description: ID of the task to complete
+      required: true
+      minimum: 1
+  required:
+    - user_id
+    - task_id
+```
+
+**Returns**:
+
+```yaml
+type: object
+properties:
+  task_id:
+    type: integer
+    description: ID of the completed task
+  status:
+    type: string
+    enum: ["completed"]
+    description: Operation status
+  title:
+    type: string
+    description: Title of the completed task
+  message:
+    type: string
+    description: Confirmation message for the user
+```
+
+**Example Request**:
+```json
+{
+  "user_id": "user123",
+  "task_id": 3
+}
+```
+
+**Example Response**:
+```json
+{
+  "task_id": 3,
+  "status": "completed",
+  "title": "Call dentist",
+  "message": "Task 'Call dentist' has been marked as complete."
+}
+```
+
+**Error Responses**:
+```json
+{
+  "error": "Task not found",
+  "error_code": "NOT_FOUND",
+  "details": {
+    "task_id": 99
+  }
+}
+```
+
+```json
+{
+  "error": "Task is already completed",
+  "error_code": "ALREADY_COMPLETED",
+  "details": {
+    "task_id": 3
+  }
+}
+```
+
+---
+
+## Tool: update_task
+
+**Purpose**: Modify a task's title or description
+
+**Parameters**:
+
+```yaml
+name: update_task
+description: Update a task's title or description
+parameters:
+  type: object
+  properties:
+    user_id:
+      type: string
+      description: User identifier (provided by system)
+      required: true
+    task_id:
+      type: integer
+      description: ID of the task to update
+      required: true
+      minimum: 1
+    title:
+      type: string
+      description: New task title (optional)
+      required: false
+      minLength: 1
+      maxLength: 200
+    description:
+      type: string
+      description: New task description (optional)
+      required: false
+      maxLength: 2000
+  required:
+    - user_id
+    - task_id
+```
+
+**Note**: At least one of `title` or `description` must be provided.
+
+**Returns**:
+
+```yaml
+type: object
+properties:
+  task_id:
+    type: integer
+    description: ID of the updated task
+  status:
+    type: string
+    enum: ["updated"]
+    description: Operation status
+  title:
+    type: string
+    description: Updated task title
+  message:
+    type: string
+    description: Confirmation message for the user
+```
+
+**Example Request**:
+```json
+{
+  "user_id": "user123",
+  "task_id": 1,
+  "title": "Buy groceries and fruits"
+}
+```
+
+**Example Response**:
+```json
+{
+  "task_id": 1,
+  "status": "updated",
+  "title": "Buy groceries and fruits",
+  "message": "Task has been updated."
+}
+```
+
+**Error Responses**:
+```json
+{
+  "error": "Task not found",
+  "error_code": "NOT_FOUND",
+  "details": {
+    "task_id": 99
+  }
+}
+```
+
+```json
+{
+  "error": "At least one of title or description must be provided",
+  "error_code": "VALIDATION_ERROR"
+}
+```
+
+---
+
+## Tool: delete_task
+
+**Purpose**: Remove a task from the user's list
+
+**Parameters**:
+
+```yaml
+name: delete_task
+description: Delete a task from the user's todo list
+parameters:
+  type: object
+  properties:
+    user_id:
+      type: string
+      description: User identifier (provided by system)
+      required: true
+    task_id:
+      type: integer
+      description: ID of the task to delete
+      required: true
+      minimum: 1
+  required:
+    - user_id
+    - task_id
+```
+
+**Returns**:
+
+```yaml
+type: object
+properties:
+  task_id:
+    type: integer
+    description: ID of the deleted task
+  status:
+    type: string
+    enum: ["deleted"]
+    description: Operation status
+  title:
+    type: string
+    description: Title of the deleted task
+  message:
+    type: string
+    description: Confirmation message for the user
+```
+
+**Example Request**:
+```json
+{
+  "user_id": "user123",
+  "task_id": 2
+}
+```
+
+**Example Response**:
+```json
+{
+  "task_id": 2,
+  "status": "deleted",
+  "title": "Old meeting",
+  "message": "Task 'Old meeting' has been deleted."
+}
+```
+
+**Error Responses**:
+```json
+{
+  "error": "Task not found",
+  "error_code": "NOT_FOUND",
+  "details": {
+    "task_id": 99
+  }
+}
+```
+
+---
+
+## Tool Implementation Guidelines
+
+### Error Handling
+
+All tools MUST handle errors gracefully and return structured error responses:
+
+```python
+def handle_tool_error(error: Exception, tool_name: str, params: dict) -> dict:
+    """Convert exceptions to structured error responses"""
+    if isinstance(error, NotFoundError):
+        return {
+            "error": str(error),
+            "error_code": "NOT_FOUND",
+            "details": params
+        }
+    elif isinstance(error, ValidationError):
+        return {
+            "error": str(error),
+            "error_code": "VALIDATION_ERROR"
+        }
+    else:
+        logger.error(f"Unexpected error in {tool_name}", exc_info=True)
+        return {
+            "error": "An unexpected error occurred",
+            "error_code": "INTERNAL_ERROR"
+        }
+```
+
+### User Data Isolation
+
+All tools MUST validate that the user_id has access to the requested resource:
+
+```python
+def validate_user_access(session: Session, task_id: int, user_id: str) -> Task:
+    """Ensure user owns the task"""
+    task = session.get(Task, task_id)
+    if not task:
+        raise NotFoundError(f"Task {task_id} not found")
+    if task.user_id != user_id:
+        raise ForbiddenError("Access denied")
+    return task
+```
+
+### Input Validation
+
+All tools MUST validate inputs before database operations:
+
+```python
+def validate_title(title: str) -> str:
+    """Validate and sanitize task title"""
+    title = title.strip()
+    if not title:
+        raise ValidationError("Title cannot be empty")
+    if len(title) > 200:
+        raise ValidationError("Title must be 200 characters or less")
+    return title
+```
+
+### Logging
+
+All tool invocations MUST be logged for debugging:
+
+```python
+logger.info(f"Tool invoked: {tool_name}", extra={
+    "user_id": user_id,
+    "tool": tool_name,
+    "params": params
+})
+```
+
+---
+
+## Agent Instructions for Tool Usage
+
+The AI agent should be configured with these instructions:
+
+```
+You are a helpful todo list assistant. You have access to the following tools:
+
+- add_task: Create a new task
+- list_tasks: Show tasks (all, pending, or completed)
+- complete_task: Mark a task as done
+- update_task: Change a task's title or description
+- delete_task: Remove a task
+
+When users ask to:
+- Add/create/remember something → use add_task
+- Show/list/see tasks → use list_tasks with appropriate status filter
+- Complete/finish/done with a task → use complete_task
+- Change/update/modify a task → use update_task
+- Delete/remove/cancel a task → use delete_task
+
+Always confirm actions with friendly messages. If a request is ambiguous, ask for clarification.
+```
+
+---
+
+## Testing Checklist
+
+- [ ] Each tool validates user_id
+- [ ] Each tool handles not found errors
+- [ ] Each tool validates input parameters
+- [ ] Each tool returns structured responses
+- [ ] Each tool logs invocations
+- [ ] Error responses include error_code
+- [ ] Success responses include confirmation messages
+- [ ] Tools handle database errors gracefully
+- [ ] Tools enforce data isolation
+- [ ] Tools follow consistent response format
+
+**Status**: ✅ MCP tool specifications complete and ready for implementation

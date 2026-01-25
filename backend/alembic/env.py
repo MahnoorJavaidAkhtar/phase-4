@@ -13,7 +13,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 # Import SQLModel and models
 from sqlmodel import SQLModel
 from models import User, Todo
-from database import settings
+from models.conversation import Conversation
+from models.message import Message
+from database.connection import settings
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

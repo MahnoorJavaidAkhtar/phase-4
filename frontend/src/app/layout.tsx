@@ -1,10 +1,8 @@
+'use client';
+
 import type { Metadata } from 'next';
 import './globals.css';
-
-export const metadata: Metadata = {
-  title: 'Todo App - Phase II',
-  description: 'Full-stack todo application with authentication',
-};
+import FloatingChatbot from '@/components/FloatingChatbot';
 
 export default function RootLayout({
   children,
@@ -13,7 +11,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {children}
+        <FloatingChatbot />
+      </body>
     </html>
   );
 }

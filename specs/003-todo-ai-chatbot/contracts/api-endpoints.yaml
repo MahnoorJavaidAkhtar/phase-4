@@ -1,0 +1,540 @@
+# REST API Specification: Todo AI Chatbot
+
+**Feature**: 003-todo-ai-chatbot | **Date**: 2026-01-24 | **Version**: 1.0.0
+
+## Overview
+
+This document defines the REST API endpoint for the Todo AI Chatbot. The API provides a single stateless chat endpoint that handles natural language conversations and invokes MCP tools to manage tasks.
+
+---
+
+## Base URL
+
+```
+Development: http://localhost:8000
+Production: https://api.yourdomain.com
+```
+
+---
+
+## Authentication
+
+All requests require user authentication. The `user_id` is extracted from the authentication token and used to isolate user data.
+
+**Authentication Methods**:
+- Bearer token (JWT) in Authorization header
+- Session cookie (if using session-based auth)
+
+**Example**:
+```http
+Authorization: Bearer <token>
+```
+
+**Note**: Authentication implementation is external to this feature (per spec assumptions).
+
+---
+
+## Endpoint: POST /api/{user_id}/chat
+
+**Purpose**: Send a message to the AI chatbot and receive a response. The endpoint handles conversation management, agent execution, and tool invocation.
+
+### Request
+
+**URL**: `/api/{user_id}/chat`
+
+**Method**: `POST`
+
+**Path Parameters**:
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| user_id | string | Yes | User identifier (must match authenticated user) |
+
+**Headers**:
+
+| Header | Value | Required | Description |
+|--------|-------|----------|-------------|
+| Content-Type | application/json | Yes | Request body format |
+| Authorization | Bearer <token> | Yes | Authentication token |
+
+**Body**:
+
+```json
+{
+  "conversation_id": 123,
+  "message": "Add a task to buy groceries"
+}
+```
+
+**Body Schema**:
+
+```yaml
+type: object
+properties:
+  conversation_id:
+    type: integer
+    description: Existing conversation ID (optional). If not provided, a new conversation is created.
+    required: false
+    nullable: true
+  message:
+    type: string
+    description: User's message to the chatbot
+    required: true
+    minLength: 1
+    maxLength: 10000
+required:
+  - message
+```
+
+### Response
+
+**Success Response (200 OK)**:
+
+```json
+{
+  "conversation_id": 123,
+  "response": "I've added 'Buy groceries' to your task list.",
+  "tool_calls": [
+    {
+      "tool": "add_task",
+      "parameters": {
+        "title": "Buy groceries"
+      },
+      "result": {
+        "task_id": 42,
+        "status": "created",
+        "title": "Buy groceries"
+      }
+    }
+  ]
+}
+```
+
+**Response Schema**:
+
+```yaml
+type: object
+properties:
+  conversation_id:
+    type: integer
+    description: The conversation ID (new or existing)
+  response:
+    type: string
+    description: AI assistant's response to the user
+  tool_calls:
+    type: array
+    description: List of MCP tools invoked during this request
+    items:
+      type: object
+      properties:
+        tool:
+          type: string
+          description: Name of the tool invoked
+        parameters:
+          type: object
+          description: Parameters passed to the tool
+        result:
+          type: object
+          description: Result returned by the tool
+```
+
+### Error Responses
+
+**400 Bad Request** - Invalid request format or missing required fields
+
+```json
+{
+  "error": "Message is required",
+  "error_code": "VALIDATION_ERROR",
+  "details": {
+    "field": "message"
+  }
+}
+```
+
+**401 Unauthorized** - Missing or invalid authentication token
+
+```json
+{
+  "error": "Authentication required",
+  "error_code": "UNAUTHORIZED"
+}
+```
+
+**403 Forbidden** - User trying to access another user's conversation
+
+```json
+{
+  "error": "Access denied to conversation",
+  "error_code": "FORBIDDEN",
+  "details": {
+    "conversation_id": 123
+  }
+}
+```
+
+**404 Not Found** - Conversation ID not found
+
+```json
+{
+  "error": "Conversation not found",
+  "error_code": "NOT_FOUND",
+  "details": {
+    "conversation_id": 999
+  }
+}
+```
+
+**500 Internal Server Error** - Server error or agent failure
+
+```json
+{
+  "error": "An unexpected error occurred. Please try again.",
+  "error_code": "INTERNAL_ERROR"
+}
+```
+
+**503 Service Unavailable** - AI service unavailable or rate limited
+
+```json
+{
+  "error": "Service temporarily unavailable. Please try again in a moment.",
+  "error_code": "SERVICE_UNAVAILABLE",
+  "retry_after": 30
+}
+```
+
+---
+
+## Request Flow
+
+### New Conversation Flow
+
+```
+1. Client sends POST /api/user123/chat with message (no conversation_id)
+2. Server creates new Conversation record
+3. Server stores user Message in database
+4. Server loads empty conversation history
+5. Server executes agent with user message
+6. Agent interprets intent and invokes MCP tools
+7. Server stores assistant Message in database
+8. Server returns response with new conversation_id
+```
+
+### Existing Conversation Flow
+
+```
+1. Client sends POST /api/user123/chat with message and conversation_id
+2. Server validates conversation belongs to user
+3. Server loads conversation history from database
+4. Server stores user Message in database
+5. Server executes agent with full conversation history
+6. Agent interprets intent with context and invokes MCP tools
+7. Server stores assistant Message in database
+8. Server returns response with conversation_id
+```
+
+---
+
+## Example Requests
+
+### Example 1: Create First Task (New Conversation)
+
+**Request**:
+```http
+POST /api/user123/chat HTTP/1.1
+Host: api.yourdomain.com
+Content-Type: application/json
+Authorization: Bearer eyJhbGc...
+
+{
+  "message": "Add a task to buy groceries"
+}
+```
+
+**Response**:
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "conversation_id": 1,
+  "response": "I've added 'Buy groceries' to your task list.",
+  "tool_calls": [
+    {
+      "tool": "add_task",
+      "parameters": {
+        "user_id": "user123",
+        "title": "Buy groceries"
+      },
+      "result": {
+        "task_id": 1,
+        "status": "created",
+        "title": "Buy groceries",
+        "message": "Task 'Buy groceries' has been added to your list."
+      }
+    }
+  ]
+}
+```
+
+### Example 2: List Tasks (Continuing Conversation)
+
+**Request**:
+```http
+POST /api/user123/chat HTTP/1.1
+Host: api.yourdomain.com
+Content-Type: application/json
+Authorization: Bearer eyJhbGc...
+
+{
+  "conversation_id": 1,
+  "message": "Show me my tasks"
+}
+```
+
+**Response**:
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "conversation_id": 1,
+  "response": "You have 1 task:\n\n1. Buy groceries (pending)",
+  "tool_calls": [
+    {
+      "tool": "list_tasks",
+      "parameters": {
+        "user_id": "user123",
+        "status": "all"
+      },
+      "result": {
+        "tasks": [
+          {
+            "id": 1,
+            "title": "Buy groceries",
+            "description": "",
+            "completed": false,
+            "created_at": "2026-01-24T10:00:00Z",
+            "updated_at": "2026-01-24T10:00:00Z"
+          }
+        ],
+        "count": 1,
+        "status": "success"
+      }
+    }
+  ]
+}
+```
+
+### Example 3: Complete Task with Context Reference
+
+**Request**:
+```http
+POST /api/user123/chat HTTP/1.1
+Host: api.yourdomain.com
+Content-Type: application/json
+Authorization: Bearer eyJhbGc...
+
+{
+  "conversation_id": 1,
+  "message": "I finished that task"
+}
+```
+
+**Response**:
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "conversation_id": 1,
+  "response": "Great! I've marked 'Buy groceries' as complete.",
+  "tool_calls": [
+    {
+      "tool": "complete_task",
+      "parameters": {
+        "user_id": "user123",
+        "task_id": 1
+      },
+      "result": {
+        "task_id": 1,
+        "status": "completed",
+        "title": "Buy groceries",
+        "message": "Task 'Buy groceries' has been marked as complete."
+      }
+    }
+  ]
+}
+```
+
+### Example 4: Ambiguous Request (Agent Asks for Clarification)
+
+**Request**:
+```http
+POST /api/user123/chat HTTP/1.1
+Host: api.yourdomain.com
+Content-Type: application/json
+Authorization: Bearer eyJhbGc...
+
+{
+  "conversation_id": 2,
+  "message": "Delete that task"
+}
+```
+
+**Response**:
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "conversation_id": 2,
+  "response": "I see you have multiple tasks. Which one would you like to delete?\n\n1. Buy groceries\n2. Call dentist\n3. Pay bills",
+  "tool_calls": [
+    {
+      "tool": "list_tasks",
+      "parameters": {
+        "user_id": "user123",
+        "status": "all"
+      },
+      "result": {
+        "tasks": [...],
+        "count": 3,
+        "status": "success"
+      }
+    }
+  ]
+}
+```
+
+---
+
+## Implementation Guidelines
+
+### Request Validation
+
+```python
+from pydantic import BaseModel, Field
+
+class ChatRequest(BaseModel):
+    conversation_id: Optional[int] = None
+    message: str = Field(min_length=1, max_length=10000)
+
+@app.post("/api/{user_id}/chat")
+async def chat(
+    user_id: str,
+    request: ChatRequest,
+    current_user: User = Depends(get_current_user)
+):
+    # Validate user_id matches authenticated user
+    if user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Access denied")
+
+    # Process request...
+```
+
+### Error Handling
+
+```python
+from fastapi import HTTPException
+from fastapi.responses import JSONResponse
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    logger.error("Unhandled exception", exc_info=True)
+    return JSONResponse(
+        status_code=500,
+        content={
+            "error": "An unexpected error occurred. Please try again.",
+            "error_code": "INTERNAL_ERROR"
+        }
+    )
+```
+
+### Response Formatting
+
+```python
+class ChatResponse(BaseModel):
+    conversation_id: int
+    response: str
+    tool_calls: List[ToolCall]
+
+class ToolCall(BaseModel):
+    tool: str
+    parameters: dict
+    result: dict
+```
+
+### Logging
+
+```python
+logger.info("Chat request received", extra={
+    "user_id": user_id,
+    "conversation_id": conversation_id,
+    "message_length": len(message)
+})
+```
+
+---
+
+## Performance Considerations
+
+### Response Time Targets
+- **Target**: <3 seconds for typical requests
+- **Timeout**: 30 seconds maximum (return error if exceeded)
+- **Streaming**: Consider implementing streaming responses for better UX (future enhancement)
+
+### Rate Limiting
+- **Per User**: 60 requests per minute
+- **Global**: 1000 requests per minute
+- **Response**: 429 Too Many Requests with Retry-After header
+
+### Caching
+- **Conversation History**: Cache last N messages in memory (optional optimization)
+- **User Context**: Cache user_id validation results
+- **No Response Caching**: Responses are dynamic and context-dependent
+
+---
+
+## Security Considerations
+
+### Input Sanitization
+- Validate message length (1-10000 characters)
+- Strip leading/trailing whitespace
+- Reject messages with only whitespace
+- Escape special characters before database storage (handled by ORM)
+
+### User Data Isolation
+- Always validate user_id matches authenticated user
+- Never expose conversation_id from other users
+- Filter all database queries by user_id
+
+### Rate Limiting
+- Implement per-user rate limits to prevent abuse
+- Implement global rate limits to protect infrastructure
+- Log rate limit violations for monitoring
+
+### Error Messages
+- Never expose internal implementation details
+- Never expose database errors to users
+- Never expose stack traces in production
+
+---
+
+## Testing Checklist
+
+- [ ] Endpoint validates authentication
+- [ ] Endpoint validates user_id matches authenticated user
+- [ ] Endpoint creates new conversation when conversation_id not provided
+- [ ] Endpoint loads existing conversation when conversation_id provided
+- [ ] Endpoint rejects conversation_id from different user
+- [ ] Endpoint validates message is not empty
+- [ ] Endpoint handles agent failures gracefully
+- [ ] Endpoint handles database errors gracefully
+- [ ] Endpoint returns structured error responses
+- [ ] Endpoint logs all requests
+- [ ] Endpoint respects rate limits
+- [ ] Endpoint handles concurrent requests safely
+
+**Status**: ✅ REST API specification complete and ready for implementation

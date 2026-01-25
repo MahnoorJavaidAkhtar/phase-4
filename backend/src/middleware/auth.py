@@ -5,7 +5,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlmodel import Session, select
 
-from ..database import get_session
+from src.database.connection import get_session
 from ..models import User
 from ..services.auth_utils import decode_token
 

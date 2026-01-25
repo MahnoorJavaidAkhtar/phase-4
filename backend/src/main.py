@@ -1,40 +1,82 @@
 """FastAPI application entry point."""
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
+import os
+import logging
 
-from .database import settings
-from .api.auth import router as auth_router
-from .api.todos import router as todos_router
+from src.api.routes import chat
+from src.api.routes import public_chat
+from src.api import auth, todos
+from src.middleware.security import SecurityHeadersMiddleware
 
-# Create FastAPI app instance
-app = FastAPI(
-    title="Todo API - Phase II",
-    description="Full-stack web application for todo management with authentication",
-    version="2.0.0",
+# Configure logging
+logging.basicConfig(
+    level=os.getenv("LOG_LEVEL", "INFO"),
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 )
 
-# Configure CORS middleware
+logger = logging.getLogger(__name__)
+
+# Initialize rate limiter
+limiter = Limiter(key_func=get_remote_address, default_limits=["100/minute"])
+
+# Create FastAPI application
+app = FastAPI(
+    title="Todo AI Chatbot API",
+    description="AI-powered chatbot for managing todos through natural language",
+    version="1.0.0"
+)
+
+# Add rate limiter to app state
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# Add security headers middleware
+app.add_middleware(SecurityHeadersMiddleware)
+
+# Configure CORS
+cors_origins = os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins,
+    allow_origins=cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Register routers
-app.include_router(auth_router)
-app.include_router(todos_router)
+# Include routers
+app.include_router(auth.router, tags=["Authentication"])
+app.include_router(todos.router, tags=["Todos"])
+app.include_router(chat.router, prefix="/api", tags=["chat"])
+app.include_router(public_chat.router, prefix="/api/public", tags=["public"])
+
+
+@app.on_event("startup")
+async def startup_event():
+    """Initialize application on startup."""
+    logger.info("Starting Todo AI Chatbot API")
+
+
+@app.on_event("shutdown")
+async def shutdown_event():
+    """Cleanup on shutdown."""
+    logger.info("Shutting down Todo AI Chatbot API")
 
 
 @app.get("/")
 async def root():
     """Root endpoint."""
-    return {"message": "Todo API - Phase II", "version": "2.0.0"}
+    return {
+        "message": "Todo AI Chatbot API",
+        "version": "1.0.0",
+        "status": "running"
+    }
 
 
 @app.get("/health")
 async def health_check():
     """Health check endpoint."""
     return {"status": "healthy"}
-

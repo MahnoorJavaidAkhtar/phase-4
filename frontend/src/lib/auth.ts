@@ -22,7 +22,7 @@ export async function login(email: string, password: string): Promise<TokenRespo
   formData.append('username', email); // OAuth2 uses 'username' field
   formData.append('password', password);
 
-  const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/auth/token`, {
+  const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001'}/auth/token`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/x-www-form-urlencoded',
@@ -41,6 +41,25 @@ export async function login(email: string, password: string): Promise<TokenRespo
   // Store token in localStorage for client-side access
   if (typeof window !== 'undefined') {
     localStorage.setItem('access_token', tokenData.access_token);
+
+    // Fetch and store user info
+    try {
+      const userResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001'}/auth/me`, {
+        headers: {
+          'Authorization': `Bearer ${tokenData.access_token}`,
+        },
+      });
+
+      if (userResponse.ok) {
+        const userData: User = await userResponse.json();
+        localStorage.setItem('user_id', userData.id.toString());
+      }
+    } catch (error) {
+      console.error('Failed to fetch user info:', error);
+    }
+
+    // Clear anonymous chat session on login
+    sessionStorage.removeItem('chat_session_id');
   }
 
   return tokenData;
@@ -55,9 +74,10 @@ export async function logout(): Promise<void> {
   try {
     await apiClient.post('/auth/logout', undefined, token || undefined);
   } finally {
-    // Clear token from localStorage regardless of API call success
+    // Clear token and user_id from localStorage regardless of API call success
     if (typeof window !== 'undefined') {
       localStorage.removeItem('access_token');
+      localStorage.removeItem('user_id');
     }
   }
 }

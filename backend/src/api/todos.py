@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
-from ..database import get_session
+from src.database.connection import get_session
 from ..models import Todo, User
 from ..middleware.auth import get_current_user
 

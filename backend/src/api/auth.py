@@ -7,7 +7,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel, EmailStr
 from sqlmodel import Session, select
 
-from ..database import get_session, settings
+from src.database.connection import get_session, settings
 from ..models import User
 from ..services.auth_utils import hash_password, verify_password, create_access_token
 from ..middleware.auth import get_current_user
