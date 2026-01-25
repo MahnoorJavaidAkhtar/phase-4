@@ -36,15 +36,28 @@ if not DATABASE_URL:
 if DATABASE_URL.startswith("postgresql://"):
     DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://")
 
-# Create engine with connection pooling
-# For production, adjust pool settings based on load
-engine = create_engine(
-    DATABASE_URL,
-    echo=True if settings.environment == "development" else False,
-    pool_pre_ping=True,  # Verify connections before using
-    pool_size=10,
-    max_overflow=20,
-)
+# Create engine with serverless-optimized connection pooling
+# For Vercel serverless, use minimal pooling to avoid connection exhaustion
+is_serverless = os.getenv("VERCEL", "0") == "1"
+
+if is_serverless:
+    # Serverless: Use NullPool to create fresh connections per request
+    from sqlalchemy.pool import NullPool
+    engine = create_engine(
+        DATABASE_URL,
+        echo=False,  # Disable echo in production
+        pool_pre_ping=True,
+        poolclass=NullPool,  # No connection pooling for serverless
+    )
+else:
+    # Local development: Use connection pooling
+    engine = create_engine(
+        DATABASE_URL,
+        echo=True if settings.environment == "development" else False,
+        pool_pre_ping=True,
+        pool_size=5,
+        max_overflow=10,
+    )
 
 
 def get_session():
