@@ -1,18 +1,20 @@
 <!--
 Sync Impact Report:
-- Version: 1.0.0 → 1.1.0 (Phase II technology matrix amendment)
+- Version: 1.1.0 → 1.2.0 (Phase IV production infrastructure amendment)
 - Modified Principles:
-  - Section III (Phase Governance): Clarified phase boundaries and technology allowances
-  - Section IV (Technology Stack Constraints): Restructured to phase-specific technology matrix
+  - Section III (Phase Governance): Split Phase III into Phase III (AI/Agents) and Phase IV (Production Infrastructure)
+  - Section IV (Technology Stack Constraints): Added Phase IV Technology Matrix for production deployment
 - Added Sections:
-  - Phase-specific technology matrices (Phase I, Phase II, Phase III+)
-  - Technology allowance rules by phase
+  - Phase IV boundaries and scope (containerization, orchestration, cloud-native)
+  - Phase IV Technology Matrix (Docker, Kubernetes, cloud platforms, observability)
+  - Phase IV enforcement rules (stateless services, no feature changes)
 - Removed Sections: None
 - Templates Status:
   ✅ spec-template.md - No changes required (technology-agnostic)
   ✅ plan-template.md - No changes required (references constitution check)
   ✅ tasks-template.md - No changes required (phase-agnostic structure)
 - Follow-up TODOs: None
+- Rationale: Phase IV enables production-ready deployment infrastructure without altering application behavior or introducing new features. Separates AI/agent capabilities (Phase III) from infrastructure concerns (Phase IV).
 -->
 
 # Evolution of Todo Project Constitution
@@ -90,17 +92,31 @@ The Evolution of Todo project spans multiple phases, each with distinct architec
   - User authentication (Better Auth)
   - Multi-user support
 
-- **Phase III and Beyond**: Advanced cloud infrastructure
-  - Cloud-native deployment
-  - AI and agent frameworks
-  - Advanced orchestration
-  - Real-time collaboration
-  - Analytics and integrations
+- **Phase III**: AI and agent capabilities
+  - AI-powered features (OpenAI SDK, LangChain)
+  - Agent frameworks and orchestration
+  - MCP (Model Context Protocol) integration
+  - Intelligent task management and automation
+  - Natural language processing
+  - **CONSTRAINT**: Phase III focuses on AI/agent FEATURES only, not production infrastructure
+
+- **Phase IV**: Production infrastructure and deployment
+  - Containerization (Docker)
+  - Service orchestration (Kubernetes)
+  - Cloud-native deployment practices
+  - Environment-based configuration
+  - Horizontal scalability and stateless services
+  - Externalized state via database and services
+  - Observability and monitoring
+  - **CONSTRAINT**: Phase IV focuses on deployment, scalability, and reliability ONLY
+  - **NO NEW FEATURES**: AI logic, agents, and MCP behavior remain unchanged from Phase III
+  - **STATELESS MANDATE**: All services MUST be stateless; persistence MUST remain external
 
 **Technology Allowances by Phase**:
 - **Phase I**: Python console application only
 - **Phase II**: Web frontend, REST API, PostgreSQL database, authentication allowed
-- **Phase III+**: AI frameworks, agent frameworks, cloud infrastructure, orchestration allowed
+- **Phase III**: AI frameworks, agent frameworks, MCP integration allowed (application features)
+- **Phase IV**: Docker, Kubernetes, cloud platforms, observability tools allowed (infrastructure only)
 
 **Enforcement Rules**:
 - Agents MUST verify current phase before implementing any feature
@@ -108,8 +124,9 @@ The Evolution of Todo project spans multiple phases, each with distinct architec
 - Technology choices MUST comply with phase-specific allowances (see Section IV)
 - Cross-phase dependencies MUST be explicitly documented in specifications
 - Architecture evolution MUST be documented via ADRs and reflected in updated specs
+- **Phase IV Specific**: No application behavior changes; infrastructure evolution only
 
-**Rationale**: Strict phase governance prevents premature optimization, maintains focus on current deliverables, ensures each phase delivers a complete testable increment, and enforces technology discipline to avoid scope creep.
+**Rationale**: Strict phase governance prevents premature optimization, maintains focus on current deliverables, ensures each phase delivers a complete testable increment, and enforces technology discipline to avoid scope creep. Separating AI capabilities (Phase III) from infrastructure concerns (Phase IV) allows independent evolution of features and deployment architecture.
 
 ### IV. Technology Stack Constraints
 
@@ -177,21 +194,77 @@ This section serves as the **authoritative technology policy** for the Evolution
 
 **Rationale**: Phase II introduces web capabilities and persistence while maintaining architectural simplicity. Better Auth provides modern authentication without complexity. Neon PostgreSQL offers serverless database without infrastructure overhead.
 
-#### Phase III+ Technology Matrix
+#### Phase III Technology Matrix
 
-**Architecture**: Cloud-native, distributed systems with advanced capabilities
+**Architecture**: AI-powered application with agent capabilities
 
 **Additional Allowed Technologies** (beyond Phase II):
 - **AI/ML Frameworks**: OpenAI SDK, LangChain, custom ML models
 - **Agent Frameworks**: OpenAI Agents SDK, custom agent implementations
-- **Containerization**: Docker
-- **Orchestration**: Kubernetes
-- **Messaging**: Kafka, RabbitMQ
-- **Service Mesh**: Dapr, Istio
-- **Observability**: Prometheus, Grafana, OpenTelemetry
-- **Cloud Platforms**: AWS, Azure, GCP services
+- **MCP Integration**: Model Context Protocol servers and clients
+- **Natural Language Processing**: NLP libraries and tools
+- **AI Orchestration**: Agent workflow and coordination tools
 
-**Rationale**: Phase III+ enables advanced features requiring distributed systems, AI capabilities, and cloud-native infrastructure.
+**Allowed in Phase III**:
+- ✅ AI-powered features and intelligent automation
+- ✅ Agent-based task execution
+- ✅ MCP server and client implementations
+- ✅ Natural language interfaces
+- ✅ Machine learning model integration
+- ✅ Intelligent task recommendations
+
+**Prohibited in Phase III**:
+- ❌ Production containerization (Docker for deployment)
+- ❌ Container orchestration (Kubernetes)
+- ❌ Cloud-native deployment infrastructure
+- ❌ Horizontal scaling infrastructure
+- ❌ Production observability platforms
+
+**Rationale**: Phase III enables AI and agent capabilities as application features. Infrastructure concerns are deferred to Phase IV to maintain separation of concerns between feature development and deployment architecture.
+
+#### Phase IV Technology Matrix
+
+**Architecture**: Cloud-native, production-ready infrastructure with horizontal scalability
+
+**Additional Allowed Technologies** (beyond Phase III):
+- **Containerization**: Docker, container registries
+- **Orchestration**: Kubernetes, Helm charts, kubectl
+- **Cloud Platforms**: AWS (ECS, EKS, Lambda), Azure (AKS, Container Apps), GCP (GKE, Cloud Run)
+- **Configuration Management**: Environment variables, ConfigMaps, Secrets, external config services
+- **Observability**: Prometheus, Grafana, OpenTelemetry, ELK stack, cloud-native monitoring
+- **Service Mesh**: Istio, Linkerd, Dapr (optional)
+- **Load Balancing**: Nginx, HAProxy, cloud load balancers
+- **CI/CD**: GitHub Actions, GitLab CI, Jenkins, ArgoCD
+- **Infrastructure as Code**: Terraform, Pulumi, CloudFormation
+
+**Allowed in Phase IV**:
+- ✅ Docker containerization of all services
+- ✅ Kubernetes deployment manifests and orchestration
+- ✅ Horizontal pod autoscaling
+- ✅ Environment-based configuration (dev, staging, prod)
+- ✅ Stateless service architecture
+- ✅ External state management (database, cache, object storage)
+- ✅ Production monitoring and alerting
+- ✅ Distributed tracing and logging
+- ✅ Cloud-native deployment patterns
+- ✅ Infrastructure automation and IaC
+
+**Prohibited in Phase IV**:
+- ❌ New product features or user-facing functionality
+- ❌ Changes to AI logic, agent behavior, or MCP integration
+- ❌ Modifications to application business logic
+- ❌ New API endpoints (unless purely for health/metrics)
+- ❌ Database schema changes (unless for performance/scaling)
+- ❌ Stateful services (all services MUST be stateless)
+
+**Phase IV Enforcement Rules**:
+- **Stateless Mandate**: All services MUST be stateless; no in-memory session state
+- **External Persistence**: All state MUST be externalized (database, cache, object storage)
+- **No Feature Changes**: Application behavior MUST remain identical to Phase III
+- **Infrastructure Only**: Changes limited to deployment, scaling, monitoring, and reliability
+- **Backward Compatibility**: Phase IV deployments MUST be compatible with Phase III code
+
+**Rationale**: Phase IV transforms the application into a production-ready, cloud-native system with horizontal scalability and operational excellence. By prohibiting feature changes, Phase IV maintains strict separation between application development (Phases I-III) and infrastructure evolution. Stateless services enable horizontal scaling and cloud-native deployment patterns.
 
 #### Technology Exception Process
 
@@ -206,6 +279,7 @@ This section serves as the **authoritative technology policy** for the Evolution
 - Substituting SQLAlchemy for SQLModel → Requires ADR + approval
 - Adding Redis for caching in Phase II → Requires ADR + approval + constitution amendment
 - Using Django instead of FastAPI → Requires ADR + approval + constitution amendment
+- Adding Istio service mesh in Phase IV → Requires ADR + approval (within Phase IV scope)
 
 **Rationale**: Fixed technology choices reduce decision fatigue, ensure team expertise alignment, maintain architectural consistency, and enforce phase discipline. Exceptions are allowed but must be deliberate and documented.
 
@@ -378,4 +452,4 @@ Any violation of constitutional principles MUST be justified:
 
 ---
 
-**Version**: 1.1.0 | **Ratified**: 2026-01-13 | **Last Amended**: 2026-01-18
+**Version**: 1.2.0 | **Ratified**: 2026-01-13 | **Last Amended**: 2026-02-08

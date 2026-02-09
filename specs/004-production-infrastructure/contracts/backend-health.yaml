@@ -1,0 +1,145 @@
+openapi: 3.0.0
+info:
+  title: Backend Health Check API
+  version: 1.0.0
+  description: Health check endpoints for Kubernetes liveness and readiness probes
+
+paths:
+  /health:
+    get:
+      summary: Liveness probe - checks if service is alive
+      description: |
+        Simple health check that verifies the service process is running and responsive.
+        Used by Kubernetes liveness probe to detect deadlocks or unresponsive processes.
+        If this endpoint fails, Kubernetes will restart the pod.
+      operationId: livenessCheck
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Service is alive and responsive
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                properties:
+                  status:
+                    type: string
+                    enum: [healthy]
+                    example: "healthy"
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: "2026-02-08T12:00:00Z"
+              examples:
+                healthy:
+                  value:
+                    status: "healthy"
+                    timestamp: "2026-02-08T12:00:00Z"
+
+  /ready:
+    get:
+      summary: Readiness probe - checks if service can handle traffic
+      description: |
+        Comprehensive readiness check that verifies the service and its dependencies
+        are ready to handle traffic. Checks database connectivity and other critical
+        dependencies. Used by Kubernetes readiness probe to control traffic routing.
+        If this endpoint fails, Kubernetes removes the pod from service endpoints.
+      operationId: readinessCheck
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Service is ready to handle traffic
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                  - database
+                properties:
+                  status:
+                    type: string
+                    enum: [ready]
+                    example: "ready"
+                  database:
+                    type: string
+                    enum: [connected, disconnected]
+                    example: "connected"
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: "2026-02-08T12:00:00Z"
+              examples:
+                ready:
+                  value:
+                    status: "ready"
+                    database: "connected"
+                    timestamp: "2026-02-08T12:00:00Z"
+        '503':
+          description: Service not ready (database unavailable or other dependency failure)
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                  - database
+                properties:
+                  status:
+                    type: string
+                    enum: [not_ready]
+                    example: "not_ready"
+                  database:
+                    type: string
+                    enum: [connected, disconnected]
+                    example: "disconnected"
+                  error:
+                    type: string
+                    example: "Database connection failed"
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: "2026-02-08T12:00:00Z"
+              examples:
+                not_ready:
+                  value:
+                    status: "not_ready"
+                    database: "disconnected"
+                    error: "Database connection failed"
+                    timestamp: "2026-02-08T12:00:00Z"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum: [healthy, ready, not_ready]
+        timestamp:
+          type: string
+          format: date-time
+
+    ReadinessStatus:
+      type: object
+      required:
+        - status
+        - database
+      properties:
+        status:
+          type: string
+          enum: [ready, not_ready]
+        database:
+          type: string
+          enum: [connected, disconnected]
+        error:
+          type: string
+        timestamp:
+          type: string
+          format: date-time

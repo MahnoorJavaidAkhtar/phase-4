@@ -1,0 +1,175 @@
+openapi: 3.0.0
+info:
+  title: Agent Service Health Check API
+  version: 1.0.0
+  description: Health check endpoints for AI agent service Kubernetes probes
+
+paths:
+  /health:
+    get:
+      summary: Liveness probe - checks if agent service is alive
+      description: |
+        Simple health check that verifies the agent service process is running and responsive.
+        Used by Kubernetes liveness probe to detect deadlocks or unresponsive processes.
+        If this endpoint fails, Kubernetes will restart the pod.
+      operationId: livenessCheck
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Agent service is alive and responsive
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                properties:
+                  status:
+                    type: string
+                    enum: [healthy]
+                    example: "healthy"
+                  service:
+                    type: string
+                    example: "agent-service"
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: "2026-02-08T12:00:00Z"
+              examples:
+                healthy:
+                  value:
+                    status: "healthy"
+                    service: "agent-service"
+                    timestamp: "2026-02-08T12:00:00Z"
+
+  /ready:
+    get:
+      summary: Readiness probe - checks if agent service can process AI requests
+      description: |
+        Comprehensive readiness check that verifies the agent service and its dependencies
+        are ready to process AI requests. Checks MCP server connectivity for tool execution.
+        Used by Kubernetes readiness probe to control traffic routing.
+        If this endpoint fails, Kubernetes removes the pod from service endpoints.
+      operationId: readinessCheck
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Agent service is ready to process AI requests
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                  - mcp_server
+                properties:
+                  status:
+                    type: string
+                    enum: [ready]
+                    example: "ready"
+                  service:
+                    type: string
+                    example: "agent-service"
+                  mcp_server:
+                    type: string
+                    enum: [connected, disconnected]
+                    example: "connected"
+                  openai_configured:
+                    type: boolean
+                    example: true
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: "2026-02-08T12:00:00Z"
+              examples:
+                ready:
+                  value:
+                    status: "ready"
+                    service: "agent-service"
+                    mcp_server: "connected"
+                    openai_configured: true
+                    timestamp: "2026-02-08T12:00:00Z"
+        '503':
+          description: Agent service not ready (MCP server unavailable or OpenAI not configured)
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                  - mcp_server
+                properties:
+                  status:
+                    type: string
+                    enum: [not_ready]
+                    example: "not_ready"
+                  service:
+                    type: string
+                    example: "agent-service"
+                  mcp_server:
+                    type: string
+                    enum: [connected, disconnected]
+                    example: "disconnected"
+                  openai_configured:
+                    type: boolean
+                    example: false
+                  error:
+                    type: string
+                    example: "MCP server connection failed"
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: "2026-02-08T12:00:00Z"
+              examples:
+                not_ready:
+                  value:
+                    status: "not_ready"
+                    service: "agent-service"
+                    mcp_server: "disconnected"
+                    openai_configured: true
+                    error: "MCP server connection failed"
+                    timestamp: "2026-02-08T12:00:00Z"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required:
+        - status
+        - service
+      properties:
+        status:
+          type: string
+          enum: [healthy, ready, not_ready]
+        service:
+          type: string
+          example: "agent-service"
+        timestamp:
+          type: string
+          format: date-time
+
+    ReadinessStatus:
+      type: object
+      required:
+        - status
+        - service
+        - mcp_server
+      properties:
+        status:
+          type: string
+          enum: [ready, not_ready]
+        service:
+          type: string
+          example: "agent-service"
+        mcp_server:
+          type: string
+          enum: [connected, disconnected]
+        openai_configured:
+          type: boolean
+        error:
+          type: string
+        timestamp:
+          type: string
+          format: date-time

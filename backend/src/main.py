@@ -78,5 +78,38 @@ async def root():
 
 @app.get("/health")
 async def health_check():
-    """Health check endpoint."""
-    return {"status": "healthy"}
+    """Liveness probe - checks if service is alive."""
+    return {
+        "status": "healthy",
+        "timestamp": "2026-02-08T12:00:00Z"
+    }
+
+
+@app.get("/ready")
+async def readiness_check():
+    """Readiness probe - checks if service can handle traffic."""
+    from src.database.connection import engine
+    from datetime import datetime
+
+    try:
+        # Test database connectivity
+        with engine.connect() as conn:
+            conn.execute("SELECT 1")
+
+        return {
+            "status": "ready",
+            "database": "connected",
+            "timestamp": datetime.utcnow().isoformat() + "Z"
+        }
+    except Exception as e:
+        logger.error(f"Readiness check failed: {str(e)}")
+        from fastapi import HTTPException
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "status": "not_ready",
+                "database": "disconnected",
+                "error": str(e),
+                "timestamp": datetime.utcnow().isoformat() + "Z"
+            }
+        )

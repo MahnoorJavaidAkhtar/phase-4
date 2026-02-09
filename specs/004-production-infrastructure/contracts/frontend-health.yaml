@@ -1,0 +1,94 @@
+openapi: 3.0.0
+info:
+  title: Frontend Health Check API
+  version: 1.0.0
+  description: Health check endpoints for Kubernetes liveness and readiness probes
+
+paths:
+  /api/health:
+    get:
+      summary: Health check - verifies frontend service is operational
+      description: |
+        Simple health check that verifies the Next.js frontend is running and responsive.
+        Used by both Kubernetes liveness and readiness probes. For frontend, both probes
+        use the same endpoint since there are no external dependencies to check.
+      operationId: healthCheck
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Frontend service is healthy and ready
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                properties:
+                  status:
+                    type: string
+                    enum: [healthy]
+                    example: "healthy"
+                  service:
+                    type: string
+                    example: "frontend"
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: "2026-02-08T12:00:00Z"
+              examples:
+                healthy:
+                  value:
+                    status: "healthy"
+                    service: "frontend"
+                    timestamp: "2026-02-08T12:00:00Z"
+        '503':
+          description: Frontend service is not healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                properties:
+                  status:
+                    type: string
+                    enum: [unhealthy]
+                    example: "unhealthy"
+                  service:
+                    type: string
+                    example: "frontend"
+                  error:
+                    type: string
+                    example: "Service initialization failed"
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: "2026-02-08T12:00:00Z"
+              examples:
+                unhealthy:
+                  value:
+                    status: "unhealthy"
+                    service: "frontend"
+                    error: "Service initialization failed"
+                    timestamp: "2026-02-08T12:00:00Z"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required:
+        - status
+        - service
+      properties:
+        status:
+          type: string
+          enum: [healthy, unhealthy]
+        service:
+          type: string
+          example: "frontend"
+        error:
+          type: string
+        timestamp:
+          type: string
+          format: date-time

@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: todo-app
+  labels:
+    environment: dev
+data:
+  LOG_LEVEL: "DEBUG"
+  BACKEND_API_URL: "http://backend-service:8000"
+  CORS_ORIGINS: "http://localhost:3000,http://frontend-service"
+  REQUEST_TIMEOUT: "30"
+  RATE_LIMIT: "100/minute"

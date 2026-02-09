@@ -1,0 +1,171 @@
+openapi: 3.0.0
+info:
+  title: MCP Server Health Check API
+  version: 1.0.0
+  description: Health check endpoints for MCP server Kubernetes probes
+
+paths:
+  /health:
+    get:
+      summary: Liveness probe - checks if MCP server is alive
+      description: |
+        Simple health check that verifies the MCP server process is running and responsive.
+        Used by Kubernetes liveness probe to detect deadlocks or unresponsive processes.
+        If this endpoint fails, Kubernetes will restart the pod.
+      operationId: livenessCheck
+      tags:
+        - Health
+      responses:
+        '200':
+          description: MCP server is alive and responsive
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                properties:
+                  status:
+                    type: string
+                    enum: [healthy]
+                    example: "healthy"
+                  service:
+                    type: string
+                    example: "mcp-server"
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: "2026-02-08T12:00:00Z"
+              examples:
+                healthy:
+                  value:
+                    status: "healthy"
+                    service: "mcp-server"
+                    timestamp: "2026-02-08T12:00:00Z"
+
+  /ready:
+    get:
+      summary: Readiness probe - checks if MCP server can handle tool calls
+      description: |
+        Comprehensive readiness check that verifies the MCP server and its dependencies
+        are ready to handle tool execution requests. Checks database connectivity for
+        tool operations. Used by Kubernetes readiness probe to control traffic routing.
+        If this endpoint fails, Kubernetes removes the pod from service endpoints.
+      operationId: readinessCheck
+      tags:
+        - Health
+      responses:
+        '200':
+          description: MCP server is ready to handle tool calls
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                  - database
+                properties:
+                  status:
+                    type: string
+                    enum: [ready]
+                    example: "ready"
+                  service:
+                    type: string
+                    example: "mcp-server"
+                  database:
+                    type: string
+                    enum: [connected, disconnected]
+                    example: "connected"
+                  tools_registered:
+                    type: integer
+                    example: 5
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: "2026-02-08T12:00:00Z"
+              examples:
+                ready:
+                  value:
+                    status: "ready"
+                    service: "mcp-server"
+                    database: "connected"
+                    tools_registered: 5
+                    timestamp: "2026-02-08T12:00:00Z"
+        '503':
+          description: MCP server not ready (database unavailable or tools not registered)
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                  - database
+                properties:
+                  status:
+                    type: string
+                    enum: [not_ready]
+                    example: "not_ready"
+                  service:
+                    type: string
+                    example: "mcp-server"
+                  database:
+                    type: string
+                    enum: [connected, disconnected]
+                    example: "disconnected"
+                  error:
+                    type: string
+                    example: "Database connection failed"
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: "2026-02-08T12:00:00Z"
+              examples:
+                not_ready:
+                  value:
+                    status: "not_ready"
+                    service: "mcp-server"
+                    database: "disconnected"
+                    error: "Database connection failed"
+                    timestamp: "2026-02-08T12:00:00Z"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required:
+        - status
+        - service
+      properties:
+        status:
+          type: string
+          enum: [healthy, ready, not_ready]
+        service:
+          type: string
+          example: "mcp-server"
+        timestamp:
+          type: string
+          format: date-time
+
+    ReadinessStatus:
+      type: object
+      required:
+        - status
+        - service
+        - database
+      properties:
+        status:
+          type: string
+          enum: [ready, not_ready]
+        service:
+          type: string
+          example: "mcp-server"
+        database:
+          type: string
+          enum: [connected, disconnected]
+        tools_registered:
+          type: integer
+        error:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
